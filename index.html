@@ -1,0 +1,334 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AirSense AI - AQI Forecasting</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #eef4f4;
+    color: #263238;
+}
+
+header {
+    background: linear-gradient(120deg,#004d40,#26a69a);
+    color: white;
+    text-align: center;
+    padding: 30px 15px;
+}
+
+header h1 { margin: 0; font-size: 32px; }
+
+.container {
+    max-width: 1100px;
+    margin: 25px auto;
+    padding: 15px;
+}
+
+.card {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    box-shadow: 0 3px 12px #0001;
+}
+
+.metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(160px,1fr));
+    gap: 15px;
+}
+
+.metric {
+    background: #e0f2f1;
+    padding: 20px;
+    border-radius: 10px;
+    text-align: center;
+}
+
+.metric h2 {
+    color: #00796b;
+    margin: 8px;
+    font-size: 28px;
+}
+
+button {
+    background: #00897b;
+    color: white;
+    border: none;
+    padding: 12px 22px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+button:hover { background: #004d40; }
+
+input {
+    padding: 10px;
+    border: 1px solid #bbb;
+    border-radius: 5px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th,td {
+    padding: 12px;
+    border-bottom: 1px solid #ddd;
+    text-align: center;
+}
+
+th { background: #e0f2f1; }
+
+.status {
+    font-weight: bold;
+    color: #00796b;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    background: #263238;
+    color: white;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>🌍 AirSense AI</h1>
+<p>Intelligent Air Quality Monitoring and Forecasting System</p>
+<p>Machine Learning Inspired AQI Prediction</p>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h2>Air Quality Dashboard</h2>
+<p>Enter the latest AQI value to generate a 24-hour demonstration forecast.</p>
+
+<label>Latest AQI:</label>
+<input type="number" id="aqiInput" value="85" min="0" max="500">
+
+<button onclick="forecastAQI()">Generate Forecast</button>
+</div>
+
+<div class="metrics">
+
+<div class="metric">
+Latest AQI
+<h2 id="currentAQI">85</h2>
+</div>
+
+<div class="metric">
+Predicted AQI
+<h2 id="predictedAQI">--</h2>
+</div>
+
+<div class="metric">
+Air Quality
+<h2 id="quality">--</h2>
+</div>
+
+<div class="metric">
+Forecast
+<h2>24 Hrs</h2>
+</div>
+
+</div>
+
+<div class="card">
+<h2>24-Hour AQI Forecast</h2>
+<canvas id="aqiChart"></canvas>
+</div>
+
+<div class="card">
+<h2>Forecast Results</h2>
+
+<table>
+<thead>
+<tr>
+<th>Hour</th>
+<th>Predicted AQI</th>
+<th>Air Quality</th>
+</tr>
+</thead>
+<tbody id="forecastTable"></tbody>
+</table>
+
+<br>
+<button onclick="downloadCSV()">Download Forecast CSV</button>
+</div>
+
+<div class="card">
+<h2>Air Quality Parameters</h2>
+<ul>
+<li>PM2.5 - Fine Particulate Matter</li>
+<li>PM10 - Particulate Matter</li>
+<li>NO2 - Nitrogen Dioxide</li>
+<li>SO2 - Sulphur Dioxide</li>
+<li>CO - Carbon Monoxide</li>
+<li>O3 - Ozone</li>
+</ul>
+</div>
+
+<div class="card">
+<h2>About the Application</h2>
+<p>
+AirSense AI is a browser-based demonstration of an air quality
+forecasting system. It generates hourly AQI estimates from the
+user-provided AQI value using a simple mathematical trend model.
+It demonstrates data visualization and forecasting concepts.
+</p>
+<p class="status">
+Technology: HTML, CSS, JavaScript and Chart.js
+</p>
+</div>
+
+</div>
+
+<footer>
+AirSense AI | Air Quality Forecasting System
+</footer>
+
+<script>
+
+let forecastData = [];
+let chart;
+
+function getQuality(aqi) {
+    if (aqi <= 50) return "Good";
+    if (aqi <= 100) return "Satisfactory";
+    if (aqi <= 200) return "Moderate";
+    if (aqi <= 300) return "Poor";
+    if (aqi <= 400) return "Very Poor";
+    return "Severe";
+}
+
+function forecastAQI() {
+
+    let current = Number(document.getElementById("aqiInput").value);
+
+    if (!Number.isFinite(current) || current < 0 || current > 500) {
+        alert("Enter a valid AQI value between 0 and 500.");
+        return;
+    }
+
+    forecastData = [];
+
+    let labels = [];
+    let values = [];
+
+    for (let i = 1; i <= 24; i++) {
+
+        // Illustrative trend-based forecast, not a trained ML model
+        let variation = 5 * Math.sin(i / 3) +
+                        3 * Math.cos(i / 5);
+
+        let predicted = Math.max(
+            0,
+            Math.min(500, current + variation - (i * 0.15))
+        );
+
+        predicted = Math.round(predicted);
+
+        labels.push("Hour " + i);
+        values.push(predicted);
+
+        forecastData.push({
+            hour: i,
+            aqi: predicted,
+            quality: getQuality(predicted)
+        });
+    }
+
+    document.getElementById("currentAQI").innerText = current;
+
+    document.getElementById("predictedAQI").innerText =
+        forecastData[0].aqi;
+
+    document.getElementById("quality").innerText =
+        getQuality(forecastData[0].aqi);
+
+    let table = "";
+
+    forecastData.forEach(item => {
+        table += `
+        <tr>
+            <td>${item.hour}</td>
+            <td>${item.aqi}</td>
+            <td>${item.quality}</td>
+        </tr>`;
+    });
+
+    document.getElementById("forecastTable").innerHTML = table;
+
+    if (chart) chart.destroy();
+
+    chart = new Chart(
+        document.getElementById("aqiChart"),
+        {
+            type: "line",
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "Predicted AQI",
+                    data: values,
+                    borderWidth: 2,
+                    tension: 0.3,
+                    fill: false
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        suggestedMax: 200
+                    }
+                }
+            }
+        }
+    );
+}
+
+function downloadCSV() {
+
+    if (forecastData.length === 0) {
+        alert("Generate a forecast first.");
+        return;
+    }
+
+    let csv = "Hour,AQI,Air Quality\n";
+
+    forecastData.forEach(item => {
+        csv += `${item.hour},${item.aqi},${item.quality}\n`;
+    });
+
+    let blob = new Blob([csv], {type: "text/csv"});
+    let link = document.createElement("a");
+
+    link.href = URL.createObjectURL(blob);
+    link.download = "air_quality_forecast.csv";
+    link.click();
+    URL.revokeObjectURL(link.href);
+}
+
+forecastAQI();
+
+</script>
+
+</body>
+</html>
